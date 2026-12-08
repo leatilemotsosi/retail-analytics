@@ -1,0 +1,26 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: retail_postgres
+    restart: unless-stopped
+    environment:
+      # Read from the .env file in the same folder as this file
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      # Host port : container port. Change DB_PORT in .env if 5432 is taken.
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      # Named volume so data survives container restarts
+      - pgdata:/var/lib/postgresql/data
+      # Any .sql/.sh files here run once, on first startup of an empty volume
+      - ./sql/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:
